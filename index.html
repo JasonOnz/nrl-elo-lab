@@ -48,10 +48,51 @@
       font-weight: 600;
       letter-spacing: 0.01em;
     }
+    [data-tip] {
+      cursor: help;
+    }
+    .tip-label {
+      border-bottom: 1px dotted rgba(156, 163, 175, 0.55);
+      padding-bottom: 1px;
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+    [data-tip]:hover .tip-label,
+    th[data-tip]:hover,
+    span[data-tip]:hover,
+    div[data-tip]:hover {
+      color: #f3f4f6;
+    }
+    #nrlo-tooltip {
+      position: fixed;
+      z-index: 9999;
+      pointer-events: none;
+      max-width: 265px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: #1c212c;
+      border: 1px solid #323a4b;
+      color: #e5e7eb;
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 12px;
+      font-weight: 400;
+      line-height: 1.45;
+      letter-spacing: normal;
+      text-transform: none;
+      text-align: left;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 0.12s ease, transform 0.12s ease;
+    }
+    #nrlo-tooltip.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
   </style>
 </head>
 <body class="min-h-screen bg-surface text-gray-100 overflow-x-hidden">
   <div id="app" class="max-w-5xl mx-auto px-3 sm:px-6 py-5 sm:py-7 space-y-5"></div>
+  <div id="nrlo-tooltip" role="tooltip"></div>
 
   <script>
     const TEAMS_DATA = {
@@ -617,12 +658,6 @@
             <td class="py-3 px-2 text-right font-mono text-xs tabular-nums text-gray-300">
               ${secondaryElo}
             </td>
-            <td class="py-3 px-2 text-right font-mono text-xs tabular-nums hidden md:table-cell ${t.cohExpAdj >= 0 ? 'text-emerald-400' : 'text-rose-400'}">
-              ${fmtSigned(t.cohExpAdj, 1)}
-            </td>
-            <td class="py-3 px-2 text-right font-mono text-xs tabular-nums hidden md:table-cell ${t.lineupAdj >= 0 ? 'text-emerald-400' : 'text-rose-400'}">
-              ${fmtSigned(t.lineupAdj, 1)}
-            </td>
             <td class="py-3 px-2 text-right font-mono text-xs tabular-nums hidden sm:table-cell ${adjTotal >= 0 ? 'text-emerald-300' : 'text-rose-300'}">
               ${fmtSigned(adjTotal, 1)}
             </td>
@@ -682,14 +717,12 @@
               <table class="w-full text-left border-collapse">
                 <thead>
                   <tr class="text-[11px] uppercase tracking-wider text-gray-400 border-b border-borderSub bg-surface/40">
-                    <th class="py-2.5 pl-3 pr-2 w-8">#</th>
-                    <th class="py-2.5 px-2">Club</th>
-                    <th class="py-2.5 px-2 text-right">${state.sortMode === 'onField' ? 'On-Field' : 'End Base'}</th>
-                    <th class="py-2.5 px-2 text-right">${state.sortMode === 'onField' ? 'End Base' : 'On-Field'}</th>
-                    <th class="py-2.5 px-2 text-right hidden md:table-cell">Coh+Exp</th>
-                    <th class="py-2.5 px-2 text-right hidden md:table-cell">Lineup</th>
-                    <th class="py-2.5 px-2 text-right hidden sm:table-cell">27-Rd Gap</th>
-                    <th class="py-2.5 pl-2 pr-3 text-right">Season Δ</th>
+                    <th class="py-2.5 pl-3 pr-2 w-8" data-tip="Club rank sorted by the selected rating mode (On-Field Elo or End Base Elo)."><span class="tip-label">#</span></th>
+                    <th class="py-2.5 px-2" data-tip="NRL club name, 2026 regular-season record, points differential, and finals finish. Click any row to inspect its season curve."><span class="tip-label">Club</span></th>
+                    <th class="py-2.5 px-2 text-right" data-tip="${state.sortMode === 'onField' ? '27-round average match-day strength of the 17 that actually ran out (Base Elo + Cohesion/Experience + Lineup Adj).' : 'Underlying permanent club rating at the end of Round 27 (Finals frozen). Carries into 2027 preseason.'}"><span class="tip-label">${state.sortMode === 'onField' ? 'On-Field' : 'End Base'}</span></th>
+                    <th class="py-2.5 px-2 text-right" data-tip="${state.sortMode === 'onField' ? 'Underlying permanent club rating at the end of Round 27 (Finals frozen). Carries into 2027 preseason.' : '27-round average match-day strength of the 17 that actually ran out (Base Elo + Cohesion/Experience + Lineup Adj).'}"><span class="tip-label">${state.sortMode === 'onField' ? 'End Base' : 'On-Field'}</span></th>
+                    <th class="py-2.5 px-2 text-right hidden sm:table-cell" data-tip="Difference between the club's 27-round average On-Field Elo and its average Base Elo (net season-long cohesion & lineup effect)."><span class="tip-label">27-Rd Gap</span></th>
+                    <th class="py-2.5 pl-2 pr-3 text-right" data-tip="Net Base Elo gained or lost from Round 1 kickoff through Round 27 (Finals updates are frozen)."><span class="tip-label">Season Δ</span></th>
                   </tr>
                 </thead>
                 <tbody>${rows}</tbody>
@@ -811,26 +844,26 @@
 
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div class="bg-card border border-borderSub rounded-xl p-3.5">
-              <div class="text-[11px] text-gray-400 uppercase tracking-wider">End Base Elo</div>
+              <div class="text-[11px] text-gray-400 uppercase tracking-wider" data-tip="Club's permanent underlying Elo at the end of Round 27 (Finals frozen). Carries into 2027 preseason."><span class="tip-label">End Base Elo</span></div>
               <div class="text-xl font-bold font-mono text-white mt-0.5">${team.baseElo}</div>
               <div class="text-[11px] font-mono mt-0.5 ${hist.netBaseDelta >= 0 ? 'text-emerald-400' : 'text-rose-400'}">
                 ${fmtSigned(hist.netBaseDelta, 1)} from Rd 1 (${Math.round(hist.startBaseElo)})
               </div>
             </div>
             <div class="bg-card border border-borderSub rounded-xl p-3.5">
-              <div class="text-[11px] text-gray-400 uppercase tracking-wider">27-Rd Avg On-Field</div>
+              <div class="text-[11px] text-gray-400 uppercase tracking-wider" data-tip="Average match-day strength of the 17 that ran out across all 27 rounds (Base Elo + Cohesion/Experience + Lineup Adj)."><span class="tip-label">27-Rd Avg On-Field</span></div>
               <div class="text-xl font-bold font-mono text-white mt-0.5">${team.onFieldElo}</div>
               <div class="text-[11px] font-mono text-gray-400 mt-0.5">
                 Coh ${fmtSigned(team.cohExpAdj, 1)} · Lineup ${fmtSigned(team.lineupAdj, 1)}
               </div>
             </div>
             <div class="bg-card border border-borderSub rounded-xl p-3.5">
-              <div class="text-[11px] text-gray-400 uppercase tracking-wider">On-Field Peak</div>
+              <div class="text-[11px] text-gray-400 uppercase tracking-wider" data-tip="Highest pre-game On-Field Elo (and highest Base Elo) reached by this club at any point in 2026."><span class="tip-label">On-Field Peak</span></div>
               <div class="text-xl font-bold font-mono text-emerald-400 mt-0.5">${Math.round(hist.peakOnField)}</div>
               <div class="text-[11px] font-mono text-gray-400 mt-0.5">Base Peak ${Math.round(hist.peakBase)}</div>
             </div>
             <div class="bg-card border border-borderSub rounded-xl p-3.5">
-              <div class="text-[11px] text-gray-400 uppercase tracking-wider">On-Field Low</div>
+              <div class="text-[11px] text-gray-400 uppercase tracking-wider" data-tip="Lowest pre-game On-Field Elo (and lowest Base Elo) reached by this club in 2026, often reflecting injury or Origin hits."><span class="tip-label">On-Field Low</span></div>
               <div class="text-xl font-bold font-mono text-rose-400 mt-0.5">${Math.round(hist.lowOnField)}</div>
               <div class="text-[11px] font-mono text-gray-400 mt-0.5">Base Low ${Math.round(hist.lowBase)}</div>
             </div>
@@ -880,15 +913,15 @@
               <table class="w-full text-left border-collapse">
                 <thead>
                   <tr class="text-[11px] uppercase tracking-wider text-gray-400 border-b border-borderSub bg-surface/40">
-                    <th class="py-2.5 pl-3 pr-2">Rd / Opponent</th>
-                    <th class="py-2.5 px-2 text-center">Res</th>
-                    <th class="py-2.5 px-2 text-center">Score</th>
-                    <th class="py-2.5 px-2 text-right">Margin</th>
-                    <th class="py-2.5 px-2 text-right hidden sm:table-cell">Win %</th>
-                    <th class="py-2.5 px-2 text-right">NRLo Line</th>
-                    <th class="py-2.5 px-2 text-center hidden md:table-cell">vs Line</th>
-                    <th class="py-2.5 px-2 text-right hidden sm:table-cell">Close Line</th>
-                    <th class="py-2.5 pl-2 pr-3 text-right">NRLo Δ</th>
+                    <th class="py-2.5 pl-3 pr-2" data-tip="Round number, venue, and opponent. Click any game row to open its full pre-game waterfall and post-game Elo breakdown."><span class="tip-label">Rd / Opponent</span></th>
+                    <th class="py-2.5 px-2 text-center" data-tip="Match result (W = Win, L = Loss, D = Draw)."><span class="tip-label">Res</span></th>
+                    <th class="py-2.5 px-2 text-center" data-tip="Final full-time scoreboard (this club – opponent)."><span class="tip-label">Score</span></th>
+                    <th class="py-2.5 px-2 text-right" data-tip="Final winning or losing points margin for this club."><span class="tip-label">Margin</span></th>
+                    <th class="py-2.5 px-2 text-right hidden sm:table-cell" data-tip="NRLo pre-game win probability from On-Field Elo, home-field advantage, rest days, and Origin dampening."><span class="tip-label">Win %</span></th>
+                    <th class="py-2.5 px-2 text-right" data-tip="NRLo pre-game projected points spread (negative = favourite, positive = underdog)."><span class="tip-label">NRLo Line</span></th>
+                    <th class="py-2.5 px-2 text-center hidden md:table-cell" data-tip="Whether the club beat (✓) or missed (✗) the NRLo pre-game projected line."><span class="tip-label">vs Line</span></th>
+                    <th class="py-2.5 px-2 text-right hidden sm:table-cell" data-tip="Closing bookmaker handicap used purely as an external accuracy benchmark (NRLo is a ratings model, not for betting)."><span class="tip-label">Close Line</span></th>
+                    <th class="py-2.5 pl-2 pr-3 text-right" data-tip="Post-game Base Elo change using 80% scoreboard result + 20% process index (run metres & errors). Frozen during Finals."><span class="tip-label">NRLo Δ</span></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -936,12 +969,14 @@
       const sbPctBar = Math.round((sbShare / totShare) * 100);
       const prPctBar = 100 - sbPctBar;
 
-      const waterfallRow = (label, hVal, aVal, bold = false, signed = false) => `
+      const waterfallRow = (label, hVal, aVal, bold = false, signed = false, tip = '') => `
         <div class="grid grid-cols-3 items-center py-2 border-b border-borderSub/60 text-xs sm:text-sm ${bold ? 'font-bold text-white bg-surface/50 px-2 rounded-lg' : 'text-gray-300'}">
           <div class="font-mono tabular-nums ${signed ? (hVal >= 0 ? 'text-emerald-400' : 'text-rose-400') : ''}">
             ${signed ? fmtSigned(hVal, 1) : Number(hVal).toFixed(1)}
           </div>
-          <div class="text-center text-[11px] uppercase tracking-wider ${bold ? 'text-gray-200' : 'text-gray-500'}">${label}</div>
+          <div class="text-center text-[11px] uppercase tracking-wider ${bold ? 'text-gray-200' : 'text-gray-500'}" ${tip ? `data-tip="${escapeHtml(tip)}"` : ''}>
+            ${tip ? `<span class="tip-label">${label}</span>` : label}
+          </div>
           <div class="text-right font-mono tabular-nums ${signed ? (aVal >= 0 ? 'text-emerald-400' : 'text-rose-400') : ''}">
             ${signed ? fmtSigned(aVal, 1) : Number(aVal).toFixed(1)}
           </div>
@@ -1016,23 +1051,23 @@
               </div>
 
               <div>
-                ${waterfallRow('Pre-Game Base Elo', m.preBaseHome, m.preBaseAway, false, false)}
-                ${waterfallRow('+ Cohesion & Exp', m.homeCohExpAdj, m.awayCohExpAdj, false, true)}
-                ${waterfallRow('+ Lineup Adj (1040m)', m.homeLineupAdj, m.awayLineupAdj, false, true)}
-                ${waterfallRow('Pre-Game On-Field', m.preOnFieldHome, m.preOnFieldAway, true, false)}
+                ${waterfallRow('Pre-Game Base Elo', m.preBaseHome, m.preBaseAway, false, false, 'Each club’s underlying permanent Elo entering kickoff before match-day lineup adjustments.')}
+                ${waterfallRow('+ Cohesion & Exp', m.homeCohExpAdj, m.awayCohExpAdj, false, true, 'Adjustment for how many games the named 17 have played together and their combined NRL career experience.')}
+                ${waterfallRow('+ Lineup Adj (1040m)', m.homeLineupAdj, m.awayLineupAdj, false, true, 'Player-availability impact allocated across a 1,040-minute team budget compared to each club’s recent usual 17.')}
+                ${waterfallRow('Pre-Game On-Field', m.preOnFieldHome, m.preOnFieldAway, true, false, 'Final match-day strength of the named 17 (Base Elo + Cohesion & Exp + Lineup Adj).')}
               </div>
 
               <div class="grid grid-cols-3 gap-2 pt-1 text-center">
                 <div class="bg-surface border border-borderSub rounded-xl p-2.5">
-                  <div class="text-[10px] uppercase text-gray-500">HFA</div>
+                  <div class="text-[10px] uppercase text-gray-500" data-tip="Home-Field Advantage (+55 Elo for true home games, 0 for neutral venues like Magic Round or Las Vegas)."><span class="tip-label">HFA</span></div>
                   <div class="text-xs font-mono font-semibold text-gray-200 mt-0.5">${m.hfa > 0 ? `+${m.hfa}` : '0'}</div>
                 </div>
                 <div class="bg-surface border border-borderSub rounded-xl p-2.5">
-                  <div class="text-[10px] uppercase text-gray-500">Rest Adj</div>
+                  <div class="text-[10px] uppercase text-gray-500" data-tip="Turnaround rest differential (+4 Elo per extra day of rest for the home side, capped at ±4 days)."><span class="tip-label">Rest Adj</span></div>
                   <div class="text-xs font-mono font-semibold text-gray-200 mt-0.5">${fmtSigned(m.restAdj, 1)}</div>
                 </div>
                 <div class="bg-surface border border-borderSub rounded-xl p-2.5">
-                  <div class="text-[10px] uppercase text-gray-500">Net Elo Diff</div>
+                  <div class="text-[10px] uppercase text-gray-500" data-tip="Total pre-game Elo edge for the home team after On-Field Elo, HFA, Rest Adj, and any Origin-round shrink."><span class="tip-label">Net Elo Diff</span></div>
                   <div class="text-xs font-mono font-semibold text-white mt-0.5">${fmtSigned(m.netEloDiff, 1)}</div>
                 </div>
               </div>
@@ -1060,7 +1095,7 @@
 
               <!-- Top Player Lineup Drivers -->
               <div class="space-y-2 pt-1">
-                <div class="text-[11px] uppercase tracking-wider text-gray-400 font-semibold">Key Ins & Outs</div>
+                <div class="text-[11px] uppercase tracking-wider text-gray-400 font-semibold" data-tip="Notable regulars returning to (In) or missing from (Out) the match-day 17 compared to the club’s recent usual lineup."><span class="tip-label">Key Ins & Outs</span></div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div class="bg-surface/60 border border-borderSub rounded-xl p-2.5">
                     <div class="text-[11px] font-semibold text-gray-300 mb-1">${escapeHtml(m.homeShort)}</div>
@@ -1078,7 +1113,7 @@
             <div class="bg-card border border-borderSub rounded-2xl p-4 sm:p-5 space-y-4">
               <div class="flex items-center justify-between">
                 <h3 class="text-sm font-semibold text-white">Post-Game 80/20 Elo Movement</h3>
-                <span class="text-[11px] font-mono text-gray-400">K=16 · MOV ×${m.movMult.toFixed(2)}</span>
+                <span class="text-[11px] font-mono text-gray-400" data-tip="Base K-factor (16) scaled by Margin-of-Victory multiplier (bigger wins move Elo more, dampened for heavy favourites)."><span class="tip-label">K=16 · MOV ×${m.movMult.toFixed(2)}</span></span>
               </div>
 
               <!-- Before -> After Base Elo -->
@@ -1111,11 +1146,11 @@
                 </div>
                 <div class="space-y-2 text-xs">
                   <div class="flex items-center justify-between">
-                    <span class="text-gray-300">Scoreboard Result (80% weight · Target ${m.scoreboardTarget.toFixed(1)})</span>
+                    <span class="text-gray-300" data-tip="80% of the post-game Elo update comes from the actual win/loss result relative to pre-game win probability."><span class="tip-label">Scoreboard Result</span> (80% weight · Target ${m.scoreboardTarget.toFixed(1)})</span>
                     <span class="font-mono font-semibold ${m.scoreboardDeltaHome >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${fmtSigned(m.scoreboardDeltaHome, 1)}</span>
                   </div>
                   <div class="flex items-center justify-between">
-                    <span class="text-gray-300">Process Index (20% weight · Target ${fmtPct(m.processTarget)})</span>
+                    <span class="text-gray-300" data-tip="20% of the post-game update comes from underlying match process (net run metres + error excuse) to reward dominant play even in tight scores."><span class="tip-label">Process Index</span> (20% weight · Target ${fmtPct(m.processTarget)})</span>
                     <span class="font-mono font-semibold ${m.processDeltaHome >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${fmtSigned(m.processDeltaHome, 1)}</span>
                   </div>
                 </div>
@@ -1323,6 +1358,53 @@
       if (state.view === 'team') mountTeamChart();
     }
 
+    function initTooltips() {
+      const tipEl = document.getElementById('nrlo-tooltip');
+      if (!tipEl) return;
+      let activeTarget = null;
+
+      function positionTip(target) {
+        const rect = target.getBoundingClientRect();
+        const pad = 10;
+        tipEl.style.left = '0px';
+        tipEl.style.top = '0px';
+        const tw = tipEl.offsetWidth;
+        const th = tipEl.offsetHeight;
+        let left = rect.left + rect.width / 2 - tw / 2;
+        left = Math.max(pad, Math.min(window.innerWidth - tw - pad, left));
+        let top = rect.top - th - 8;
+        if (top < pad) top = rect.bottom + 8;
+        tipEl.style.left = `${Math.round(left)}px`;
+        tipEl.style.top = `${Math.round(top)}px`;
+      }
+
+      function showTip(target) {
+        const text = target.getAttribute('data-tip');
+        if (!text) return;
+        activeTarget = target;
+        tipEl.textContent = text;
+        tipEl.classList.add('show');
+        positionTip(target);
+      }
+
+      function hideTip() {
+        activeTarget = null;
+        tipEl.classList.remove('show');
+      }
+
+      document.addEventListener('mouseover', (e) => {
+        const t = e.target.closest('[data-tip]');
+        if (t && t !== activeTarget) showTip(t);
+      });
+      document.addEventListener('mouseout', (e) => {
+        if (!activeTarget) return;
+        const to = e.relatedTarget;
+        if (!to || !activeTarget.contains(to)) hideTip();
+      });
+      window.addEventListener('scroll', hideTip, true);
+    }
+
+    initTooltips();
     render();
   </script>
 </body>
